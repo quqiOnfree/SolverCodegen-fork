@@ -366,6 +366,27 @@ R"(
 		diode_conduct_lower_a = (vcng_past-vstar_a_past >= VTH);
 	}
 
+	// Release the opposite diode if a single gate clamps the pole below
+	// that diode's forward voltage threshold. Keep deadtime logic intact.
+	if (gate_upper_a && !gate_lower_a && vcng_past - (vcpg_past - RSW*ila_past) < VTH)
+	{
+		diode_conduct_lower_a = false;
+	}
+	else if (gate_lower_a && !gate_upper_a && (vcng_past - RSW*ila_past) - vcpg_past < VTH)
+	{
+		diode_conduct_upper_a = false;
+	}
+
+	// During gate deadtime the leg current freewheels through exactly one
+	// anti-parallel diode. Select it from the current direction instead of
+	// treating the leg as an open circuit, which would zero the inductor
+	// current in the resolver below.
+	if (!gate_upper_a && !gate_lower_a)
+	{
+		diode_conduct_upper_a = (ila_past < -ITH);
+		diode_conduct_lower_a = (ila_past > ITH);
+	}
+
 	conduct_upper_a = gate_upper_a || diode_conduct_upper_a;
 	conduct_lower_a = gate_lower_a || diode_conduct_lower_a;
 
